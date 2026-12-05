@@ -1,0 +1,70 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ── Design tokens ──────────────────────────────────────────────────────────── */
+:root {
+  /* Surfaces */
+  --background:      #F4F3EF;
+  --foreground:      #1B1A17;
+  --card:            #FFFFFF;
+  --card-foreground: #1B1A17;
+  --muted:           #EFEDE6;
+  --muted-foreground:#6B6961;
+  --track:           #EFEDE6;
+  --border:          #E6E3DA;
+  /* Semantic */
+  --hero:            #1B1A17;
+  --hero-foreground: #F4F3EF;
+  --profit-green:    #1F7A45;
+  --refund-red:      #B42318;
+  --accent:          #5E8C00;
+  /* Radius variable for consistency */
+  --radius: 1.5rem;
+}
+
+.dark {
+  --background:      #07080B;
+  --foreground:      #F2F4F8;
+  --card:            #111318;
+  --card-foreground: #F2F4F8;
+  --muted:           #1F232B;
+  --muted-foreground:#9AA1AE;
+  --track:           #1F232B;
+  --border:          #22252E;
+  --hero:            #171A21;
+  --hero-foreground: #F2F4F8;
+  --profit-green:    #6EE7A8;
+  --refund-red:      #F2A3B0;
+  --accent:          #C6F432;
+}
+
+/* ── Base ───────────────────────────────────────────────────────────────────── */
+* {
+  border-color: var(--border);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-jakarta), sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── PWA safe areas ─────────────────────────────────────────────────────────── */
+.pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+.pt-safe { padding-top: env(safe-area-inset-top); }
+
+/* ── Scrollbar ──────────────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 0px; }
+
+/* ── Number animation ───────────────────────────────────────────────────────── */
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* ── Page transitions ───────────────────────────────────────────────────────── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-up { animation: fadeUp 0.25s ease both; }

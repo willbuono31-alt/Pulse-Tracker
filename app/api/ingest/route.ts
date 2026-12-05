@@ -1,0 +1,106 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { createClient } from '@/lib/supabase/server'
+import { createHmac } from 'crypto'
+
+export const runtime = 'nodejs'
+
+const MAX_AGE_MS = 5 * 60 * 1000 // 5 minutes
+
+export async function POST(req: NextRequest) {
+  const signature = req.headers.get('x-pulse-signature')
+  const timestampHeader = req.headers.get('x-pulse-timestamp')
+
+  if (!signature || !timestampHeader) {
+    return NextResponse.json({ error: 'Missing signature' }, { status: 401 })
+  }
+
+  // Reject stale requests
+  const timestamp = parseInt(timestampHeader, 10)
+  if (isNaN(timestamp) || Date.now() - timestamp > MAX_AGE_MS) {
+    return NextResponse.json({ error: 'Request too old' }, { status: 401 })
+  }
+
+  const rawBody = await req.text()
+
+  // Verify HMAC-SHA256
+  const expected = createHmac('sha256', process.env.INGEST_SECRET ?? '')
+    .update(`${timestampHeader}.${rawBody}`)
+    .digest('hex')
+
+  if (!timingSafeEqual(signature, expected)) {
+    return NextResponse.json({ error: 'Invalid signature' }, { status: 401 })
+  }
+
+  let payload: IngestPayload
+  try {
+    payload = JSON.parse(rawBody)
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+  }
+
+  const { gmailMessageId, storeSlug, source, from: fromAddress, subject, date, textBody, htmlBody } = payload
+
+  if (!gmailMessageId || !storeSlug || !source || !fromAddress || !subject || !date) {
+    return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
+  }
+
+  const supabase = createClient()
+
+  // Dedupe: check if already processed
+  const { data: existing } = await supabase
+    .from('emails_raw')
+    .select('id')
+    .eq('gmail_message_id', gmailMessageId)
+    .single()
+
+  if (existing) {
+    return NextResponse.json({ status: 'duplicate', id: existing.id })
+  }
+
+  // Store raw email (Phase 2 parser will process it)
+  const { data, error } = await supabase
+    .from('emails_raw')
+    .insert({
+      gmail_message_id: gmailMessageId,
+      store_id: storeSlug,
+      source,
+      from_address: fromAddress,
+      subject,
+      received_at: new Date(date).toISOString(),
+      text_body: textBody ?? null,
+      html_body: htmlBody ?? null,
+      parse_status: 'pending',
+    })
+    .select('id')
+    .single()
+
+  if (error) {
+    console.error('Ingest insert error:', error)
+    return NextResponse.json({ error: 'DB error' }, { status: 500 })
+  }
+
+  // Phase 2: trigger async parsing here
+  // For now, emails sit in 'pending' until Phase 2 parsers are built
+
+  return NextResponse.json({ status: 'queued', id: data.id })
+}
+
+function timingSafeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false
+  let result = 0
+  for (let i = 0; i < a.length; i++) {
+    result |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  }
+  return result === 0
+}
+
+interface IngestPayload {
+  gmailMessageId: string
+  storeSlug: string
+  source: 'ebay' | 'amazon'
+  from: string
+  subject: string
+  date: string
+  textBody?: string
+  htmlBody?: string
+}
