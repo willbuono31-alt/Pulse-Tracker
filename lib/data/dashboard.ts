@@ -80,7 +80,7 @@ export async function getHomeDashboard() {
     monthOrders:  monthOrders.length,
     streak,
     bestDay,
-    recentOrders: monthOrders.slice(0, 10),
+    recentOrders: orders.slice(0, 10),
   }
 }
 
