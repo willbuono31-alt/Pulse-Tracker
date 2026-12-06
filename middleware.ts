@@ -7,6 +7,7 @@ const PUBLIC_PREFIXES = [
   '/api/telegram',
   '/api/ingest',
   '/api/v1/',
+  '/api/debug',
   '/_next/',
   '/favicon.ico',
   '/manifest.json',
