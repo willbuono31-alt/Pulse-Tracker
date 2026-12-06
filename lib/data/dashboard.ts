@@ -8,20 +8,20 @@ function estimateProfit(revenueCents: number): number {
   return revenueCents - ebayFee - adFee
 }
 
-// Get today's date string in ET (America/New_York) as "YYYY-MM-DD"
+// Get date strings in ET timezone as "YYYY-MM-DD"
 function getEtDateStrings() {
   const now = new Date()
-  const etFormatter = new Intl.DateTimeFormat('en-CA', {
+  const fmt = (d: Date) => new Intl.DateTimeFormat('en-CA', {
     timeZone: 'America/New_York',
     year: 'numeric', month: '2-digit', day: '2-digit',
-  })
-  const todayStr = etFormatter.format(now) // "2026-12-06"
-  const [year, month] = todayStr.split('-')
-  const monthStart = `${year}-${month}-01`
-  // Last day of month: day 0 of next month
-  const lastDay = new Date(parseInt(year), parseInt(month), 0).getDate()
-  const monthEnd = `${year}-${month}-${String(lastDay).padStart(2, '0')}`
-  return { todayStr, monthStart, monthEnd, year: parseInt(year), month: parseInt(month) }
+  }).format(d)
+
+  const todayStr = fmt(now)
+  const [year, month] = todayStr.split('-').map(Number)
+  const monthStart = `${year}-${String(month).padStart(2, '0')}-01`
+  const lastDay = new Date(year, month, 0).getDate()
+  const monthEnd = `${year}-${String(month).padStart(2, '0')}-${String(lastDay).padStart(2, '0')}`
+  return { todayStr, monthStart, monthEnd, fmt }
 }
 
 export async function getHomeDashboard() {
@@ -38,15 +38,14 @@ export async function getHomeDashboard() {
   const orders = allOrders ?? []
   const active = orders.filter(o => o.status !== 'cancelled')
 
-  // Helper: get ET date string from ISO timestamp
-  const etDate = (iso: string) => new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/New_York',
-    year: 'numeric', month: '2-digit', day: '2-digit',
-  }).format(new Date(iso))
+  // sold_at is stored as UTC midnight from the parsed email date string (e.g. "Dec 05, 2026"
+  // → 2026-12-05T00:00:00Z). Slicing the first 10 chars gives the correct calendar date without
+  // any timezone shift.
+  const saleDate = (iso: string) => iso.slice(0, 10)
 
-  const todayOrders = active.filter(o => etDate(o.sold_at) === todayStr)
+  const todayOrders = active.filter(o => saleDate(o.sold_at) === todayStr)
   const monthOrders = active.filter(o => {
-    const d = etDate(o.sold_at)
+    const d = saleDate(o.sold_at)
     return d >= monthStart && d <= monthEnd
   })
 
@@ -54,16 +53,13 @@ export async function getHomeDashboard() {
   const todayProfit  = todayOrders.reduce((s, o) => s + estimateProfit(o.revenue_cents), 0)
   const monthRevenue = monthOrders.reduce((s, o) => s + o.revenue_cents, 0)
 
-  // Streak: consecutive days with sales going back from today
-  const saleDays = new Set(active.map(o => etDate(o.sold_at)))
+  // Streak: consecutive days with sales going back from today (using ET for "today" anchor)
+  const saleDays = new Set(active.map(o => saleDate(o.sold_at)))
   let streak = 0
   for (let i = 0; i < 90; i++) {
     const d = new Date()
-    d.setDate(d.getDate() - i)
-    const ds = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'America/New_York',
-      year: 'numeric', month: '2-digit', day: '2-digit',
-    }).format(d)
+    d.setUTCDate(d.getUTCDate() - i)
+    const ds = d.toISOString().slice(0, 10)
     if (saleDays.has(ds)) streak++
     else if (i > 0) break
   }
@@ -71,7 +67,7 @@ export async function getHomeDashboard() {
   // Best day
   const byDay: Record<string, number> = {}
   for (const o of active) {
-    const d = etDate(o.sold_at)
+    const d = saleDate(o.sold_at)
     byDay[d] = (byDay[d] ?? 0) + o.revenue_cents
   }
   const bestDay = Math.max(0, ...Object.values(byDay))
@@ -96,15 +92,10 @@ export async function getStoreDashboard() {
     .from('orders')
     .select('revenue_cents, store_id, sold_at, status')
 
-  const etDate = (iso: string) => new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/New_York',
-    year: 'numeric', month: '2-digit', day: '2-digit',
-  }).format(new Date(iso))
-
   const byStore: Record<string, { revenue: number; count: number; profit: number }> = {}
   for (const o of allOrders ?? []) {
     if (o.status === 'cancelled') continue
-    const d = etDate(o.sold_at)
+    const d = (o.sold_at as string).slice(0, 10)
     if (d < monthStart || d > monthEnd) continue
     if (!byStore[o.store_id]) byStore[o.store_id] = { revenue: 0, count: 0, profit: 0 }
     byStore[o.store_id].revenue += o.revenue_cents
