@@ -2,14 +2,13 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Home, Store, Lightbulb, Landmark } from 'lucide-react'
+import { Home, Store, Lightbulb } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 const tabs = [
   { id: 'home',     label: 'Home',     href: '/home',     Icon: Home },
   { id: 'stores',   label: 'Stores',   href: '/stores',   Icon: Store },
   { id: 'insights', label: 'Insights', href: '/insights', Icon: Lightbulb },
-  { id: 'payouts',  label: 'Payouts',  href: '/payouts',  Icon: Landmark },
 ]
 
 export function BottomNav() {
