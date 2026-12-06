@@ -33,6 +33,7 @@ export async function getHomeDashboard() {
     .from('orders')
     .select('id, revenue_cents, store_id, sold_at, status, order_items(title)')
     .order('sold_at', { ascending: false })
+    .limit(500)
 
   const orders = allOrders ?? []
   const active = orders.filter(o => o.status !== 'cancelled')
