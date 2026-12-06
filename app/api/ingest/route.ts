@@ -83,6 +83,7 @@ export async function POST(req: NextRequest) {
   // Parse inline and write structured data
   const body = htmlBody ?? textBody ?? ''
   const parsed = parseEmail(subject, fromAddress, body)
+  console.log(`[ingest] subject="${subject}" from="${fromAddress}" detected="${parsed.type}" bodyLen=${body.length}`)
 
   if (parsed.type === 'sale') {
     const s = parsed.data
