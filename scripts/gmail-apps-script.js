@@ -65,18 +65,11 @@ function processNewEmails() {
 function buildSearchQuery(source) {
   if (source === 'ebay') {
     return [
-      'from:ebay.com',
+      'from:ebay@ebay.com',
       '-label:' + LABEL_PROCESSED,
       '-label:' + LABEL_FAILED,
-      'newer_than:7d',
-      '(',
-        'subject:"You made the sale"',
-        'OR subject:"Your item has sold"',
-        'OR subject:"payout"',
-        'OR subject:"return request"',
-        'OR subject:"cancellation request"',
-        'OR subject:"refund"',
-      ')',
+      'subject:"you made the sale"',
+      'newer_than:60d',
     ].join(' ')
   }
   // Amazon
@@ -84,8 +77,7 @@ function buildSearchQuery(source) {
     'from:amazon.com OR from:marketplace.amazon.com',
     '-label:' + LABEL_PROCESSED,
     '-label:' + LABEL_FAILED,
-    'newer_than:7d',
-    '(subject:"Sold" OR subject:"order" OR subject:"shipped")',
+    'newer_than:30d',
   ].join(' ')
 }
 
