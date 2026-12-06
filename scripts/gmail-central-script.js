@@ -35,9 +35,9 @@ function processNewEmails() {
   var processedLabel = getOrCreateLabel(LABEL_PROCESSED)
   var failedLabel    = getOrCreateLabel(LABEL_FAILED)
 
-  // All eBay emails forwarded here from the 3 store Gmails
+  // Auto-forwards preserve From:ebay@ebay.com; manual forwards have From: = the store Gmail
   var query = [
-    'from:ebay@ebay.com',
+    '(from:ebay@ebay.com OR from:willbuono31@gmail.com OR from:w21532033@gmail.com OR from:m71618026@gmail.com)',
     '-label:' + LABEL_PROCESSED,
     '-label:' + LABEL_FAILED,
     'newer_than:60d',
@@ -54,7 +54,7 @@ function processNewEmails() {
 
       // Extract store slug from the +tag in the To: header
       // e.g. adsbybone+orvello@gmail.com → "orvello"
-      var storeSlug = extractStoreSlug(message.getTo())
+      var storeSlug = extractStoreSlug(message.getTo(), message.getFrom())
       if (!storeSlug) {
         Logger.log('No store slug found in To: ' + message.getTo() + ' — skipping ' + message.getId())
         thread.addLabel(failedLabel)
@@ -74,11 +74,18 @@ var EMAIL_TO_STORE = {
   'm71618026@gmail.com':   'averra',
 }
 
-function extractStoreSlug(toHeader) {
-  // Gmail preserves the original To: on forwarded emails, e.g. "willbuono31@gmail.com"
-  var match = (toHeader || '').match(/([a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,})/)
-  if (!match) return null
-  return EMAIL_TO_STORE[match[1].toLowerCase()] || null
+function extractStoreSlug(toHeader, fromHeader) {
+  // Auto-forwards preserve To: = original store Gmail (e.g. willbuono31@gmail.com)
+  // Manual forwards have From: = the store Gmail that forwarded it
+  var headers = [toHeader, fromHeader]
+  for (var i = 0; i < headers.length; i++) {
+    var match = (headers[i] || '').match(/([a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,})/)
+    if (match) {
+      var slug = EMAIL_TO_STORE[match[1].toLowerCase()]
+      if (slug) return slug
+    }
+  }
+  return null
 }
 
 function sendToIngest(message, storeSlug, ingestUrl, secret) {
