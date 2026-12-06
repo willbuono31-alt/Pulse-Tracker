@@ -70,15 +70,45 @@ export async function getHomeDashboard() {
   }
   const bestDay = Math.max(0, ...Object.values(byDay))
 
+  // Cancelled orders this month
+  const cancelledThisMonth = orders.filter(o => {
+    return o.status === 'cancelled' && saleDate(o.sold_at) >= monthStart && saleDate(o.sold_at) <= monthEnd
+  })
+  const cancelledCount = cancelledThisMonth.length
+  const cancelledRevenue = cancelledThisMonth.reduce((s, o) => s + o.revenue_cents, 0)
+
+  // Daily revenue by store for the chart (current month)
+  const storeColors: Record<string, string> = { orvello: '#E8B84A', brumes: '#4C8DF6', averra: '#D04A63' }
+  const dailyByStore: Record<string, Record<string, number>> = {}
+  for (const o of active) {
+    const d = saleDate(o.sold_at)
+    if (d < monthStart || d > monthEnd) continue
+    if (!dailyByStore[d]) dailyByStore[d] = {}
+    dailyByStore[d][o.store_id] = (dailyByStore[d][o.store_id] ?? 0) + o.revenue_cents
+  }
+  // Build array of { date, orvello, brumes, averra } for every day in the month
+  const chartData: { date: string; orvello: number; brumes: number; averra: number }[] = []
+  const [cy, cm] = monthStart.split('-').map(Number)
+  const daysInMonth = new Date(cy, cm, 0).getDate()
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = `${cy}-${String(cm).padStart(2,'0')}-${String(d).padStart(2,'0')}`
+    if (dateStr > todayStr) break
+    const day = dailyByStore[dateStr] ?? {}
+    chartData.push({ date: String(d), orvello: Math.round((day.orvello ?? 0) / 100), brumes: Math.round((day.brumes ?? 0) / 100), averra: Math.round((day.averra ?? 0) / 100) })
+  }
+
   return {
     todayRevenue,
     todayProfit,
-    todayCount:   todayOrders.length,
+    todayCount:      todayOrders.length,
     monthRevenue,
-    monthOrders:  monthOrders.length,
+    monthOrders:     monthOrders.length,
     streak,
     bestDay,
-    recentOrders: orders.slice(0, 10),
+    cancelledCount,
+    cancelledRevenue,
+    chartData,
+    recentOrders:    monthOrders.slice(0, 10),
   }
 }
 

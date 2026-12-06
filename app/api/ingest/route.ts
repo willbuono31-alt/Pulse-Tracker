@@ -107,6 +107,9 @@ export async function POST(req: NextRequest) {
       })
     }
     await supabase.from('emails_raw').update({ parse_status: 'parsed' }).eq('id', data.id)
+    await sendTelegramNotification(
+      `🛒 *New Sale — ${storeSlug}*\n${s.itemTitle ?? 'Unknown item'}\n💰 $${(s.revenueCents / 100).toFixed(2)}`
+    )
   } else if (parsed.type === 'payout') {
     const p = parsed.data
     await supabase.from('payouts').insert({
@@ -158,6 +161,21 @@ export async function POST(req: NextRequest) {
   // unrecognized emails stay as parse_status: 'pending'
 
   return NextResponse.json({ status: 'ok', id: data.id, parsed: parsed.type })
+}
+
+async function sendTelegramNotification(text: string) {
+  const token  = process.env.TELEGRAM_BOT_TOKEN
+  const chatId = process.env.TELEGRAM_CHAT_ID
+  if (!token || !chatId) return
+  try {
+    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: chatId, text, parse_mode: 'Markdown' }),
+    })
+  } catch (e) {
+    console.error('[telegram] send failed:', e)
+  }
 }
 
 function timingSafeEqual(a: string, b: string): boolean {

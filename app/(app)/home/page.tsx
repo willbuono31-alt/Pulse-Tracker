@@ -1,9 +1,10 @@
 import { Header } from '@/components/layout/header'
 import { getHomeDashboard } from '@/lib/data/dashboard'
 import { STORE_MAP } from '@/lib/constants'
+import { StoreRevenueChart } from '@/components/charts/store-revenue-chart'
 
 function saleLabel(iso: string): string {
-  const saleDate = iso.slice(0, 10) // "2026-12-06"
+  const saleDate = iso.slice(0, 10)
   const now = new Date()
   const todayUTC = now.toISOString().slice(0, 10)
   const yesterdayUTC = new Date(now.getTime() - 86400000).toISOString().slice(0, 10)
@@ -60,11 +61,28 @@ export default async function HomePage() {
           <p className="text-sm text-lime-foreground/70 mt-0.5">{d.monthOrders} order{d.monthOrders !== 1 ? 's' : ''} across all stores</p>
         </div>
 
+        {/* Store revenue chart */}
+        <div className="rounded-2xl bg-card p-5">
+          <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Revenue by store</p>
+          <StoreRevenueChart data={d.chartData} />
+        </div>
+
+        {/* Cancellations */}
+        {d.cancelledCount > 0 && (
+          <div className="rounded-2xl bg-card border border-destructive/20 p-5 flex items-center justify-between">
+            <div>
+              <p className="text-sm font-semibold text-destructive">Cancelled this month</p>
+              <p className="text-xs text-muted-foreground mt-0.5">{d.cancelledCount} order{d.cancelledCount !== 1 ? 's' : ''} cancelled</p>
+            </div>
+            <p className="text-lg font-bold tabular text-destructive">-{fmt(d.cancelledRevenue)}</p>
+          </div>
+        )}
+
         {/* Recent orders */}
         <div className="rounded-2xl bg-card p-5">
           <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-3">Latest sales</p>
           {d.recentOrders.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No sales yet.</p>
+            <p className="text-sm text-muted-foreground">No sales yet this month.</p>
           ) : (
             <div className="space-y-3">
               {d.recentOrders.map((o: any) => {
