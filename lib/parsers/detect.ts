@@ -1,0 +1,31 @@
+import type { EmailType } from './types'
+
+export function detectEmailType(subject: string, fromAddress: string): EmailType {
+  const sub = subject.toLowerCase()
+  const from = fromAddress.toLowerCase()
+
+  if (!from.includes('ebay.com') && !from.includes('ebay.co')) {
+    return 'unrecognized'
+  }
+
+  if (sub.includes('you made the sale') || sub.includes('your item has sold') || sub.includes('great news')) {
+    return 'sale'
+  }
+  if (sub.includes('payout') || sub.includes('funds available') || sub.includes('payment sent to your bank')) {
+    return 'payout'
+  }
+  if (sub.includes('return request') || sub.includes('return case') || sub.includes('buyer opened a return')) {
+    return 'return_request'
+  }
+  if (sub.includes('cancellation request') || sub.includes('cancel request')) {
+    return 'cancel_request'
+  }
+  if (sub.includes('refund')) {
+    return 'refund'
+  }
+  if (sub.includes('offer')) {
+    return 'offer'
+  }
+
+  return 'unrecognized'
+}

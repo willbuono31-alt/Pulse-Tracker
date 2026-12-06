@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createHmac } from 'crypto'
+import { parseEmail } from '@/lib/parsers'
 
 export const runtime = 'nodejs'
 
@@ -79,10 +80,53 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'DB error' }, { status: 500 })
   }
 
-  // Phase 2: trigger async parsing here
-  // For now, emails sit in 'pending' until Phase 2 parsers are built
+  // Parse inline and write structured data
+  const body = htmlBody ?? textBody ?? ''
+  const parsed = parseEmail(subject, fromAddress, body)
 
-  return NextResponse.json({ status: 'queued', id: data.id })
+  if (parsed.type === 'sale') {
+    const s = parsed.data
+    await supabase.from('sales').insert({
+      email_id: data.id,
+      store_id: storeSlug,
+      ebay_order_id: s.ebayOrderId,
+      buyer_username: s.buyerUsername,
+      revenue_cents: s.revenueCents,
+      item_title: s.itemTitle,
+      quantity: s.quantity,
+      sold_at: s.soldAt.toISOString(),
+      ship_by_date: s.shipByDate?.toISOString() ?? null,
+      parse_confidence: s.confidence,
+    })
+    await supabase.from('emails_raw').update({ parse_status: 'parsed' }).eq('id', data.id)
+  } else if (parsed.type === 'payout') {
+    const p = parsed.data
+    await supabase.from('payouts').insert({
+      email_id: data.id,
+      store_id: storeSlug,
+      amount_cents: p.amountCents,
+      paid_at: p.paidAt.toISOString(),
+      payout_type: p.payoutType,
+      parse_confidence: p.confidence,
+    })
+    await supabase.from('emails_raw').update({ parse_status: 'parsed' }).eq('id', data.id)
+  } else if (parsed.type === 'return_request' || parsed.type === 'refund') {
+    const r = parsed.data
+    await supabase.from('refunds').insert({
+      email_id: data.id,
+      store_id: storeSlug,
+      amount_cents: r.amountCents,
+      ebay_order_id: r.ebayOrderId,
+      request_id: r.requestId,
+      occurred_at: r.occurredAt.toISOString(),
+      refund_type: parsed.type,
+      parse_confidence: r.confidence,
+    })
+    await supabase.from('emails_raw').update({ parse_status: 'parsed' }).eq('id', data.id)
+  }
+  // unrecognized emails stay as parse_status: 'pending'
+
+  return NextResponse.json({ status: 'ok', id: data.id, parsed: parsed.type })
 }
 
 function timingSafeEqual(a: string, b: string): boolean {
