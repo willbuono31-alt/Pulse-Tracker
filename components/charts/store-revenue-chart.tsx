@@ -1,6 +1,6 @@
 'use client'
 
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts'
+import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 
 type DataPoint = { date: string; orvello: number; brumes: number; averra: number }
 
@@ -17,29 +17,32 @@ export function StoreRevenueChart({ data }: { data: DataPoint[] }) {
 
   return (
     <ResponsiveContainer width="100%" height={200}>
-      <BarChart data={data} margin={{ top: 4, right: 4, left: -16, bottom: 0 }} barGap={3}>
+      <LineChart data={data} margin={{ top: 4, right: 8, left: -8, bottom: 0 }}>
         <XAxis
           dataKey="date"
-          tick={{ fontSize: 11, fill: 'hsl(var(--muted-foreground))' }}
+          tick={{ fontSize: 10, fill: '#888' }}
           tickLine={false}
           axisLine={false}
+          interval={4}
         />
         <YAxis
-          tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+          tick={{ fontSize: 10, fill: '#888' }}
           tickLine={false}
           axisLine={false}
           tickFormatter={v => v === 0 ? '' : `$${v}`}
-          width={48}
+          width={40}
         />
         <Tooltip
-          cursor={{ fill: 'hsl(var(--muted))', opacity: 0.4 }}
           contentStyle={{
-            background: 'hsl(var(--card))',
-            border: '1px solid hsl(var(--border))',
+            background: '#1a1a1a',
+            border: '1px solid #333',
             borderRadius: 8,
             fontSize: 12,
+            color: '#fff',
           }}
+          labelStyle={{ color: '#aaa' }}
           formatter={(v: number, name: string) => [`$${v}`, name.charAt(0).toUpperCase() + name.slice(1)]}
+          labelFormatter={l => `Day ${l}`}
         />
         <Legend
           iconType="circle"
@@ -48,9 +51,17 @@ export function StoreRevenueChart({ data }: { data: DataPoint[] }) {
           formatter={v => v.charAt(0).toUpperCase() + v.slice(1)}
         />
         {STORES.map(s => (
-          <Bar key={s.id} dataKey={s.id} fill={s.color} radius={[3, 3, 0, 0]} maxBarSize={28} />
+          <Line
+            key={s.id}
+            type="monotone"
+            dataKey={s.id}
+            stroke={s.color}
+            strokeWidth={2.5}
+            dot={false}
+            activeDot={{ r: 4, strokeWidth: 0 }}
+          />
         ))}
-      </BarChart>
+      </LineChart>
     </ResponsiveContainer>
   )
 }
