@@ -31,7 +31,7 @@ export async function getHomeDashboard() {
   // Fetch all orders once and filter in JS — simple and fast for this scale
   const { data: allOrders } = await supabase
     .from('orders')
-    .select('id, revenue_cents, store_id, item_title, sold_at, status')
+    .select('id, revenue_cents, store_id, sold_at, status, order_items(title)')
     .order('sold_at', { ascending: false })
 
   const orders = allOrders ?? []

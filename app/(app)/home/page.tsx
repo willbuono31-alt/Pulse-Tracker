@@ -10,7 +10,7 @@ export default async function HomePage() {
     const supabase = createClient()
     const { data, error: err } = await supabase
       .from('orders')
-      .select('id, revenue_cents, store_id, item_title, sold_at')
+      .select('id, revenue_cents, store_id, sold_at, status')
       .order('sold_at', { ascending: false })
       .limit(10)
 
