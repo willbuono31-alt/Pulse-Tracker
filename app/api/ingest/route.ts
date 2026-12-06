@@ -86,41 +86,44 @@ export async function POST(req: NextRequest) {
 
   if (parsed.type === 'sale') {
     const s = parsed.data
-    await supabase.from('sales').insert({
-      email_id: data.id,
-      store_id: storeSlug,
+    // Insert into orders table; order_items gets a separate row for the item title
+    const { data: order } = await supabase.from('orders').insert({
+      email_id:      data.id,
+      store_id:      storeSlug,
       ebay_order_id: s.ebayOrderId,
       buyer_username: s.buyerUsername,
       revenue_cents: s.revenueCents,
-      item_title: s.itemTitle,
-      quantity: s.quantity,
-      sold_at: s.soldAt.toISOString(),
-      ship_by_date: s.shipByDate?.toISOString() ?? null,
+      sold_at:       s.soldAt.toISOString(),
       parse_confidence: s.confidence,
-    })
+    }).select('id').single()
+
+    if (order) {
+      await supabase.from('order_items').insert({
+        order_id:        order.id,
+        title:           s.itemTitle,
+        quantity:        s.quantity,
+        unit_price_cents: s.revenueCents,
+      })
+    }
     await supabase.from('emails_raw').update({ parse_status: 'parsed' }).eq('id', data.id)
   } else if (parsed.type === 'payout') {
     const p = parsed.data
     await supabase.from('payouts').insert({
-      email_id: data.id,
-      store_id: storeSlug,
+      email_id:    data.id,
+      store_id:    storeSlug,
       amount_cents: p.amountCents,
-      paid_at: p.paidAt.toISOString(),
+      paid_at:     p.paidAt.toISOString().split('T')[0], // date only
       payout_type: p.payoutType,
-      parse_confidence: p.confidence,
     })
     await supabase.from('emails_raw').update({ parse_status: 'parsed' }).eq('id', data.id)
   } else if (parsed.type === 'return_request' || parsed.type === 'refund') {
     const r = parsed.data
     await supabase.from('refunds').insert({
-      email_id: data.id,
-      store_id: storeSlug,
+      email_id:     data.id,
+      store_id:     storeSlug,
       amount_cents: r.amountCents,
-      ebay_order_id: r.ebayOrderId,
-      request_id: r.requestId,
-      occurred_at: r.occurredAt.toISOString(),
-      refund_type: parsed.type,
-      parse_confidence: r.confidence,
+      request_id:   r.requestId,
+      refunded_at:  r.occurredAt.toISOString(),
     })
     await supabase.from('emails_raw').update({ parse_status: 'parsed' }).eq('id', data.id)
   }
