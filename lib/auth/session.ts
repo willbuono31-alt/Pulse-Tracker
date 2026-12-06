@@ -47,16 +47,26 @@ export async function createSession(opts?: { userAgent?: string; ip?: string }):
     ip_address: opts?.ip ?? null,
   })
 
-  const cookieStore = await cookies()
-  cookieStore.set(SESSION_COOKIE, sessionId, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: SESSION_DURATION_SECONDS,
-    path: '/',
-  })
+  // Try to set via cookies() — works in Server Actions and Server Components.
+  // Route Handlers must also call applySessionCookie() on their Response.
+  try {
+    const cookieStore = await cookies()
+    cookieStore.set(SESSION_COOKIE, sessionId, sessionCookieOptions())
+  } catch {
+    // In Route Handlers cookies() may throw; caller sets cookie on the Response directly.
+  }
 
   return sessionId
+}
+
+export function sessionCookieOptions() {
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'lax' as const,
+    maxAge: SESSION_DURATION_SECONDS,
+    path: '/',
+  }
 }
 
 export async function deleteSession(): Promise<void> {

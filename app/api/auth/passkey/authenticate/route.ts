@@ -4,7 +4,8 @@ import {
   verifyAuthenticationResponse,
 } from '@simplewebauthn/server'
 import { createClient } from '@/lib/supabase/server'
-import { createSession } from '@/lib/auth/session'
+import { createSession, sessionCookieOptions } from '@/lib/auth/session'
+import { SESSION_COOKIE } from '@/lib/constants'
 import { generateToken } from '@/lib/utils'
 
 export const runtime = 'nodejs'
@@ -103,13 +104,15 @@ export async function POST(req: NextRequest) {
       .update({ counter: verification.authenticationInfo.newCounter, last_used_at: new Date().toISOString() })
       .eq('id', passkey.id)
 
-    // Create session and set cookie
-    await createSession({
+    // Create session and set cookie on the response
+    const sessionId = await createSession({
       userAgent: req.headers.get('user-agent') ?? undefined,
       ip: req.headers.get('x-forwarded-for')?.split(',')[0] ?? undefined,
     })
 
-    return NextResponse.json({ success: true })
+    const response = NextResponse.json({ success: true })
+    response.cookies.set(SESSION_COOKIE, sessionId, sessionCookieOptions())
+    return response
   }
 
   return NextResponse.json({ error: 'Invalid step' }, { status: 400 })

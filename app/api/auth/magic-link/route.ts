@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { createSession } from '@/lib/auth/session'
+import { createSession, sessionCookieOptions } from '@/lib/auth/session'
+import { SESSION_COOKIE } from '@/lib/constants'
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
@@ -26,17 +27,20 @@ export async function GET(req: NextRequest) {
     return NextResponse.redirect(`${appUrl}/login?error=expired`)
   }
 
-  // Mark used
+  // Mark token as used
   await supabase
     .from('login_tokens')
     .update({ used_at: new Date().toISOString() })
     .eq('id', loginToken.id)
 
-  // Create session
-  await createSession({
+  // Create the session record in DB
+  const sessionId = await createSession({
     userAgent: req.headers.get('user-agent') ?? undefined,
     ip: req.headers.get('x-forwarded-for')?.split(',')[0] ?? undefined,
   })
 
-  return NextResponse.redirect(`${appUrl}/home`)
+  // Set the cookie directly on the redirect response — required in Route Handlers
+  const response = NextResponse.redirect(`${appUrl}/home`)
+  response.cookies.set(SESSION_COOKIE, sessionId, sessionCookieOptions())
+  return response
 }
