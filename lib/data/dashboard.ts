@@ -3,9 +3,7 @@ import { DEFAULT_SETTINGS } from '@/lib/constants'
 // No date-fns needed — using Intl.DateTimeFormat throughout
 
 function estimateProfit(revenueCents: number): number {
-  const ebayFee = Math.round(revenueCents * (DEFAULT_SETTINGS.ebayFeePercent / 100)) + DEFAULT_SETTINGS.ebayFeeFixedCents
-  const adFee   = Math.round(revenueCents * (DEFAULT_SETTINGS.adFeePercent / 100))
-  return revenueCents - ebayFee - adFee
+  return Math.round(revenueCents * 0.20)
 }
 
 // Get date strings in ET timezone as "YYYY-MM-DD"
