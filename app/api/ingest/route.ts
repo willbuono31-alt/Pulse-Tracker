@@ -127,6 +127,33 @@ export async function POST(req: NextRequest) {
     })
     await supabase.from('emails_raw').update({ parse_status: 'parsed' }).eq('id', data.id)
   }
+  if (parsed.type === 'cancel_request' || parsed.type === 'cancelled') {
+    const c = parsed.data
+    // Find the matching order if we have an order ID
+    let orderId: string | null = null
+    if (c.ebayOrderId) {
+      const { data: order } = await supabase
+        .from('orders')
+        .select('id')
+        .eq('ebay_order_id', c.ebayOrderId)
+        .single()
+      orderId = order?.id ?? null
+    }
+
+    // Update order status
+    if (orderId) {
+      const newStatus = parsed.type === 'cancelled' ? 'cancelled' : 'at_risk'
+      await supabase.from('orders').update({ status: newStatus }).eq('id', orderId)
+      await supabase.from('order_events').insert({
+        order_id:     orderId,
+        event_type:   parsed.type,
+        email_id:     data.id,
+        occurred_at:  c.occurredAt.toISOString(),
+        request_id:   null,
+      })
+    }
+    await supabase.from('emails_raw').update({ parse_status: 'parsed' }).eq('id', data.id)
+  }
   // unrecognized emails stay as parse_status: 'pending'
 
   return NextResponse.json({ status: 'ok', id: data.id, parsed: parsed.type })

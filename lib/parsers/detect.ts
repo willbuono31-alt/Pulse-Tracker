@@ -17,8 +17,11 @@ export function detectEmailType(subject: string, fromAddress: string): EmailType
   if (sub.includes('return request') || sub.includes('return case') || sub.includes('buyer opened a return')) {
     return 'return_request'
   }
-  if (sub.includes('cancellation request') || sub.includes('cancel request')) {
+  if (sub.includes('cancellation request') || sub.includes('cancel request') || sub.includes('wants to cancel')) {
     return 'cancel_request'
+  }
+  if (sub.includes('order cancelled') || sub.includes('order has been cancelled') || sub.includes("you've cancelled") || sub.includes('cancellation confirmed')) {
+    return 'cancelled'
   }
   if (sub.includes('refund')) {
     return 'refund'

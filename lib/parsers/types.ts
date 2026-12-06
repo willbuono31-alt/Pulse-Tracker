@@ -1,6 +1,7 @@
 export type EmailType =
   | 'sale'
   | 'cancel_request'
+  | 'cancelled'
   | 'return_request'
   | 'refund'
   | 'payout'
@@ -35,9 +36,19 @@ export interface ParsedRefund {
   confidence: 'high' | 'low'
 }
 
+export interface ParsedCancel {
+  ebayOrderId: string | null
+  initiatedBy: 'buyer' | 'seller' | 'unknown'
+  reason: string | null
+  occurredAt: Date
+  confidence: 'high' | 'low'
+}
+
 export type ParseResult =
   | { type: 'sale';           data: ParsedSale }
   | { type: 'payout';         data: ParsedPayout }
   | { type: 'return_request'; data: ParsedRefund }
   | { type: 'refund';         data: ParsedRefund }
+  | { type: 'cancel_request'; data: ParsedCancel }
+  | { type: 'cancelled';      data: ParsedCancel }
   | { type: 'unrecognized' }

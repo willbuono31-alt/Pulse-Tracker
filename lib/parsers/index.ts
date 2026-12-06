@@ -3,6 +3,7 @@ import { detectEmailType } from './detect'
 import { parseSaleConfirmed } from './sale-confirmed'
 import { parsePayout } from './payout'
 import { parseRefund } from './refund'
+import { parseCancel } from './cancel'
 
 export { detectEmailType }
 export type { ParseResult }
@@ -26,6 +27,11 @@ export function parseEmail(
 
   if (type === 'return_request' || type === 'refund') {
     const data = parseRefund(subject, body)
+    if (data) return { type, data }
+  }
+
+  if (type === 'cancel_request' || type === 'cancelled') {
+    const data = parseCancel(subject, body)
     if (data) return { type, data }
   }
 
