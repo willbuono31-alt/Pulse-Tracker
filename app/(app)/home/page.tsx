@@ -2,14 +2,16 @@ import { Header } from '@/components/layout/header'
 import { getHomeDashboard } from '@/lib/data/dashboard'
 import { STORE_MAP } from '@/lib/constants'
 
-function timeAgo(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime()
-  const mins = Math.floor(diff / 60000)
-  if (mins < 60) return `${mins}m ago`
-  const hrs = Math.floor(mins / 60)
-  if (hrs < 24) return `${hrs}h ago`
-  const days = Math.floor(hrs / 24)
-  return `${days}d ago`
+function saleLabel(iso: string): string {
+  const saleDate = iso.slice(0, 10) // "2026-12-06"
+  const now = new Date()
+  const todayUTC = now.toISOString().slice(0, 10)
+  const yesterdayUTC = new Date(now.getTime() - 86400000).toISOString().slice(0, 10)
+  if (saleDate === todayUTC) return 'Today'
+  if (saleDate === yesterdayUTC) return 'Yesterday'
+  const [, month, day] = saleDate.split('-')
+  const monthName = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][parseInt(month) - 1]
+  return `${monthName} ${parseInt(day)}`
 }
 
 function fmt(cents: number) {
@@ -75,7 +77,7 @@ export default async function HomePage() {
                       <div className="min-w-0">
                         <p className="text-sm font-medium leading-snug truncate">{title}</p>
                         <p className="text-xs text-muted-foreground">
-                          {store?.name} · {timeAgo(o.sold_at)}
+                          {store?.name} · {saleLabel(o.sold_at)}
                         </p>
                       </div>
                     </div>
