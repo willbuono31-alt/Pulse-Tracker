@@ -86,16 +86,27 @@ export async function getHomeDashboard() {
     if (!dailyByStore[d]) dailyByStore[d] = {}
     dailyByStore[d][o.store_id] = (dailyByStore[d][o.store_id] ?? 0) + o.revenue_cents
   }
-  // Build array of { date, orvello, brumes, averra } for every day in the month
-  const chartData: { date: string; orvello: number; brumes: number; averra: number }[] = []
+  // Aggregate by week of month (Week 1 = days 1-7, Week 2 = 8-14, etc.)
   const [cy, cm] = monthStart.split('-').map(Number)
   const daysInMonth = new Date(cy, cm, 0).getDate()
+  const weeklyByStore: Record<string, Record<string, number>> = { 'Wk 1': {}, 'Wk 2': {}, 'Wk 3': {}, 'Wk 4': {} }
   for (let d = 1; d <= daysInMonth; d++) {
     const dateStr = `${cy}-${String(cm).padStart(2,'0')}-${String(d).padStart(2,'0')}`
     if (dateStr > todayStr) break
+    const wk = d <= 7 ? 'Wk 1' : d <= 14 ? 'Wk 2' : d <= 21 ? 'Wk 3' : 'Wk 4'
     const day = dailyByStore[dateStr] ?? {}
-    chartData.push({ date: String(d), orvello: Math.round((day.orvello ?? 0) / 100), brumes: Math.round((day.brumes ?? 0) / 100), averra: Math.round((day.averra ?? 0) / 100) })
+    for (const store of ['orvello', 'brumes', 'averra']) {
+      weeklyByStore[wk][store] = (weeklyByStore[wk][store] ?? 0) + (day[store] ?? 0)
+    }
   }
+  const chartData = Object.entries(weeklyByStore)
+    .filter(([, v]) => Object.values(v).some(x => x > 0))
+    .map(([wk, v]) => ({
+      date: wk,
+      orvello: Math.round((v.orvello ?? 0) / 100),
+      brumes:  Math.round((v.brumes  ?? 0) / 100),
+      averra:  Math.round((v.averra  ?? 0) / 100),
+    }))
 
   return {
     todayRevenue,
