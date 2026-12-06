@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { DEFAULT_SETTINGS } from '@/lib/constants'
+// No date-fns needed — using Intl.DateTimeFormat throughout
 
 function estimateProfit(revenueCents: number): number {
   const ebayFee = Math.round(revenueCents * (DEFAULT_SETTINGS.ebayFeePercent / 100)) + DEFAULT_SETTINGS.ebayFeeFixedCents

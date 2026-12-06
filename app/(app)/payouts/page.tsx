@@ -1,7 +1,6 @@
 import { Header } from '@/components/layout/header'
 import { getPayoutsDashboard } from '@/lib/data/dashboard'
 import { STORE_MAP } from '@/lib/constants'
-import { format } from 'date-fns'
 
 function fmt(cents: number) {
   return (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' })
@@ -9,7 +8,7 @@ function fmt(cents: number) {
 
 export default async function PayoutsPage() {
   const { monthTotal, payouts } = await getPayoutsDashboard()
-  const monthName = format(new Date(), 'MMMM')
+  const monthName = new Date().toLocaleString('en-US', { month: 'long' })
 
   return (
     <div className="fade-up">
@@ -43,7 +42,7 @@ export default async function PayoutsPage() {
                       <div className="min-w-0">
                         <p className="text-sm font-medium">{store?.name ?? 'Unknown store'}</p>
                         <p className="text-xs text-muted-foreground">
-                          {p.paid_at ? format(new Date(p.paid_at), 'MMM d, yyyy') : '—'}
+                          {p.paid_at ? new Date(p.paid_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'}
                           {p.payout_type ? ` · ${p.payout_type}` : ''}
                         </p>
                       </div>

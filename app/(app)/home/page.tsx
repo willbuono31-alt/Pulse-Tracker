@@ -1,7 +1,16 @@
 import { Header } from '@/components/layout/header'
 import { getHomeDashboard } from '@/lib/data/dashboard'
 import { STORE_MAP } from '@/lib/constants'
-import { formatDistanceToNow } from 'date-fns'
+
+function timeAgo(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime()
+  const mins = Math.floor(diff / 60000)
+  if (mins < 60) return `${mins}m ago`
+  const hrs = Math.floor(mins / 60)
+  if (hrs < 24) return `${hrs}h ago`
+  const days = Math.floor(hrs / 24)
+  return `${days}d ago`
+}
 
 function fmt(cents: number) {
   return (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
@@ -58,7 +67,7 @@ export default async function HomePage() {
                       <div className="min-w-0">
                         <p className="text-sm font-medium leading-snug truncate">{o.item_title ?? 'Unknown item'}</p>
                         <p className="text-xs text-muted-foreground">
-                          {store?.name} · {formatDistanceToNow(new Date(o.sold_at), { addSuffix: true })}
+                          {store?.name} · {timeAgo(o.sold_at)}
                         </p>
                       </div>
                     </div>
