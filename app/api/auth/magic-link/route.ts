@@ -9,13 +9,16 @@ export async function GET(req: NextRequest) {
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? ''
 
+  // Use req.url as base so redirects always have an absolute URL
+  const base = appUrl || new URL(req.url).origin
+
   if (!token) {
-    return NextResponse.redirect(`${appUrl}/login?error=invalid`)
+    return NextResponse.redirect(`${base}/login?error=invalid`)
   }
 
   const supabase = createClient()
 
-  const { data: loginToken } = await supabase
+  const { data: loginToken, error: dbError } = await supabase
     .from('login_tokens')
     .select('*')
     .eq('token', token)
@@ -23,8 +26,9 @@ export async function GET(req: NextRequest) {
     .gt('expires_at', new Date().toISOString())
     .single()
 
-  if (!loginToken) {
-    return NextResponse.redirect(`${appUrl}/login?error=expired`)
+  if (dbError || !loginToken) {
+    console.error('magic-link token lookup failed:', dbError?.message)
+    return NextResponse.redirect(`${base}/login?error=expired`)
   }
 
   // Mark token as used
@@ -40,7 +44,7 @@ export async function GET(req: NextRequest) {
   })
 
   // Set the cookie directly on the redirect response — required in Route Handlers
-  const response = NextResponse.redirect(`${appUrl}/home`)
+  const response = NextResponse.redirect(`${base}/home`)
   response.cookies.set(SESSION_COOKIE, sessionId, sessionCookieOptions())
   return response
 }
