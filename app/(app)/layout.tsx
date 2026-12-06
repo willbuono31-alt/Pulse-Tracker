@@ -8,8 +8,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="flex flex-col min-h-screen">
-      <main className="flex-1 pb-20 overflow-y-auto">
-        {children}
+      <main className="flex-1 pb-nav overflow-y-auto">
+        <div className="max-w-lg mx-auto">
+          {children}
+        </div>
       </main>
       <BottomNav />
     </div>

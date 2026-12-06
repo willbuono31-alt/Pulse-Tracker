@@ -9,7 +9,7 @@ interface HeaderProps {
 
 export function Header({ greeting = false, title }: HeaderProps) {
   return (
-    <header className="flex items-center justify-between px-5 pt-4 pb-2">
+    <header className="flex items-center justify-between px-5 pt-header pb-2">
       <div>
         {greeting ? (
           <p className="text-xl font-extrabold tracking-tight text-foreground">

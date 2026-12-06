@@ -63,7 +63,7 @@ export function FeeSettingsForm({ initialValues }: Props) {
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="ebay-fee-fixed">Fixed fee per order ($)</Label>
+          <Label htmlFor="ebay-fee-fixed">Fixed fee ($)</Label>
           <Input
             id="ebay-fee-fixed"
             type="number"
@@ -74,7 +74,7 @@ export function FeeSettingsForm({ initialValues }: Props) {
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="ad-fee-pct">Promoted listing %</Label>
+          <Label htmlFor="ad-fee-pct">Promoted %</Label>
           <Input
             id="ad-fee-pct"
             type="number"
@@ -86,7 +86,7 @@ export function FeeSettingsForm({ initialValues }: Props) {
           />
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="profit-pct">Blended profit % (no Amazon)</Label>
+          <Label htmlFor="profit-pct">Blended profit %</Label>
           <Input
             id="profit-pct"
             type="number"

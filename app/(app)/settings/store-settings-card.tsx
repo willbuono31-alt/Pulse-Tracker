@@ -41,7 +41,6 @@ export function StoreSettingsCard({ store, goalCents, periodStart }: Props) {
       <div className="flex items-center gap-3">
         <span className="w-3 h-3 rounded-full flex-shrink-0" style={{ background: color }} />
         <p className="font-bold text-foreground">{store.name}</p>
-        <span className="text-xs text-muted-foreground">({store.id})</span>
       </div>
 
       <div className="space-y-3">

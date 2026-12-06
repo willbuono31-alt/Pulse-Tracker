@@ -44,7 +44,7 @@ function LoginContent() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-6 bg-background">
+    <div className="min-h-dvh flex flex-col items-center justify-center px-6 bg-background pt-safe pb-safe">
       <div className="w-full max-w-sm space-y-8">
 
         {/* Logo */}

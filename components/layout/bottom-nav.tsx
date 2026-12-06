@@ -17,7 +17,7 @@ export function BottomNav() {
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card border-t border-border pb-safe">
-      <div className="flex items-stretch h-16">
+      <div className="flex items-stretch h-16 max-w-lg mx-auto">
         {tabs.map(({ id, label, href, Icon }) => {
           const active = pathname.startsWith(href)
           return (

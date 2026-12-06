@@ -53,8 +53,12 @@ body {
 }
 
 /* ── PWA safe areas ─────────────────────────────────────────────────────────── */
-.pb-safe { padding-bottom: env(safe-area-inset-bottom); }
-.pt-safe { padding-top: env(safe-area-inset-top); }
+.pb-safe    { padding-bottom: env(safe-area-inset-bottom); }
+.pt-safe    { padding-top: env(safe-area-inset-top); }
+/* Header top: status-bar inset + 1rem breathing room */
+.pt-header  { padding-top: calc(env(safe-area-inset-top) + 1rem); }
+/* Main content bottom: clears bottom nav (4rem) + home-indicator (~0.5rem buffer) */
+.pb-nav     { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
 
 /* ── Scrollbar ──────────────────────────────────────────────────────────────── */
 ::-webkit-scrollbar { width: 0px; }
