@@ -67,10 +67,18 @@ function processNewEmails() {
   })
 }
 
-// "adsbybone+orvello@gmail.com" → "orvello"
+// Map original recipient email → store slug
+var EMAIL_TO_STORE = {
+  'willbuono31@gmail.com': 'orvello',
+  'w21532033@gmail.com':   'brumes',
+  'm71618026@gmail.com':   'averra',
+}
+
 function extractStoreSlug(toHeader) {
-  var match = (toHeader || '').match(/\+([a-z0-9_-]+)@/i)
-  return match ? match[1].toLowerCase() : null
+  // Gmail preserves the original To: on forwarded emails, e.g. "willbuono31@gmail.com"
+  var match = (toHeader || '').match(/([a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,})/)
+  if (!match) return null
+  return EMAIL_TO_STORE[match[1].toLowerCase()] || null
 }
 
 function sendToIngest(message, storeSlug, ingestUrl, secret) {
