@@ -139,6 +139,95 @@ export async function getStoreDashboard() {
   return byStore
 }
 
+export async function getInsightsDashboard() {
+  const supabase = createClient()
+
+  const { data: allOrders } = await supabase
+    .from('orders')
+    .select('id, revenue_cents, store_id, sold_at, status, order_items(title)')
+    .order('sold_at', { ascending: false })
+    .limit(1000)
+
+  const orders = (allOrders ?? []).filter(o => o.status !== 'cancelled')
+
+  const saleDate = (iso: string) => iso.slice(0, 10)
+
+  // All-time totals
+  const totalRevenue = orders.reduce((s, o) => s + o.revenue_cents, 0)
+  const totalOrders = orders.length
+  const avgOrderValue = totalOrders > 0 ? Math.round(totalRevenue / totalOrders) : 0
+
+  // Top items by count then revenue
+  const itemMap: Record<string, { count: number; revenue: number }> = {}
+  for (const o of orders) {
+    const title = (o.order_items?.[0]?.title ?? 'Unknown item').trim()
+    if (!itemMap[title]) itemMap[title] = { count: 0, revenue: 0 }
+    itemMap[title].count++
+    itemMap[title].revenue += o.revenue_cents
+  }
+  const topItems = Object.entries(itemMap)
+    .sort((a, b) => b[1].count - a[1].count || b[1].revenue - a[1].revenue)
+    .slice(0, 8)
+    .map(([title, stats]) => ({ title, ...stats }))
+
+  // Revenue by day of week (0=Sun … 6=Sat)
+  const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+  const dowRevenue: number[] = new Array(7).fill(0)
+  const dowCount: number[] = new Array(7).fill(0)
+  for (const o of orders) {
+    const d = new Date(saleDate(o.sold_at) + 'T00:00:00Z').getUTCDay()
+    dowRevenue[d] += o.revenue_cents
+    dowCount[d]++
+  }
+  const byDayOfWeek = DOW.map((name, i) => ({
+    name,
+    revenue: Math.round(dowRevenue[i] / 100),
+    count: dowCount[i],
+  }))
+
+  // Monthly revenue last 6 months
+  const monthlyMap: Record<string, { revenue: number; count: number }> = {}
+  for (const o of orders) {
+    const ym = saleDate(o.sold_at).slice(0, 7)
+    if (!monthlyMap[ym]) monthlyMap[ym] = { revenue: 0, count: 0 }
+    monthlyMap[ym].revenue += o.revenue_cents
+    monthlyMap[ym].count++
+  }
+  const now = new Date()
+  const monthlyTrend = []
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
+    const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+    const mn = d.toLocaleString('en-US', { month: 'short' })
+    const stats = monthlyMap[ym] ?? { revenue: 0, count: 0 }
+    monthlyTrend.push({ month: mn, revenue: Math.round(stats.revenue / 100), count: stats.count })
+  }
+
+  // All-time store breakdown
+  const storeStats: Record<string, { revenue: number; count: number }> = {}
+  for (const o of orders) {
+    if (!storeStats[o.store_id]) storeStats[o.store_id] = { revenue: 0, count: 0 }
+    storeStats[o.store_id].revenue += o.revenue_cents
+    storeStats[o.store_id].count++
+  }
+
+  // Best single day ever
+  const byDay: Record<string, number> = {}
+  for (const o of orders) {
+    const d = saleDate(o.sold_at)
+    byDay[d] = (byDay[d] ?? 0) + o.revenue_cents
+  }
+  const bestDayEntry = Object.entries(byDay).sort((a, b) => b[1] - a[1])[0]
+  const bestDayRevenue = bestDayEntry ? bestDayEntry[1] : 0
+  const bestDayDate = bestDayEntry ? bestDayEntry[0] : null
+
+  return {
+    totalRevenue, totalOrders, avgOrderValue,
+    topItems, byDayOfWeek, monthlyTrend, storeStats,
+    bestDayRevenue, bestDayDate,
+  }
+}
+
 export async function getPayoutsDashboard() {
   const supabase = createClient()
   const { monthStart, monthEnd } = getEtDateStrings()
