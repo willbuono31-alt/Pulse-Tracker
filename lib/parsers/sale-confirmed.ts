@@ -37,7 +37,7 @@ export function parseSaleConfirmed(subject: string, body: string): ParsedSale | 
     text.match(/Date\s+sold[:\s]+([A-Z][a-z]{2,8}\.?\s+\d{1,2},?\s+\d{4})/i) ??
     text.match(/Sold\s+on[:\s]+([A-Z][a-z]{2,8}\.?\s+\d{1,2},?\s+\d{4})/i) ??
     text.match(/([A-Z][a-z]{2,8}\.?\s+\d{1,2},\s+\d{4})/i) // any date-shaped string in email
-  const soldAt = dateMatch ? parseEbayDate(dateMatch[1]) : new Date() // fall back to now
+  const soldAt = (dateMatch ? parseEbayDate(dateMatch[1]) : null) ?? new Date()
 
   // --- Buyer username ---
   const buyerMatch = text.match(/Buyer[:\s]+([a-zA-Z0-9._-]+)/i)
