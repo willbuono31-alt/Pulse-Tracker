@@ -84,7 +84,10 @@ export async function POST(req: NextRequest) {
   // Parse inline and write structured data
   const body = htmlBody ?? textBody ?? ''
   const parsed = parseEmail(subject, fromAddress, body)
-  console.log(`[ingest] subject="${subject}" from="${fromAddress}" detected="${parsed.type}" bodyLen=${body.length}`)
+  console.log(`[ingest] subject="${subject}" from="${fromAddress}" detected="${parsed.type}" bodyLen=${body.length} store="${storeSlug}"`)
+  if (parsed.type === 'unrecognized') {
+    console.log(`[ingest] UNRECOGNIZED body preview: ${body.slice(0, 300)}`)
+  }
 
   if (parsed.type === 'sale') {
     const s = parsed.data

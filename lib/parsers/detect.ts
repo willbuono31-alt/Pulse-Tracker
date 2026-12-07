@@ -1,10 +1,20 @@
 import type { EmailType } from './types'
 
+const STORE_GMAILS = ['willbuono31@gmail.com', 'w21532033@gmail.com', 'm71618026@gmail.com', 'adsbybone@gmail.com']
+
 export function detectEmailType(subject: string, fromAddress: string): EmailType {
-  const sub = subject.toLowerCase()
+  // Strip "Fwd: " / "Fw: " prefix so manual forwards still match
+  const rawSub = subject.replace(/^(fwd?:\s*)+/i, '')
+  const sub = rawSub.toLowerCase()
   const from = fromAddress.toLowerCase()
 
-  if (!from.includes('ebay.com') && !from.includes('ebay.co')) {
+  // Allow ebay.com senders OR the known store Gmail addresses (manual forwards)
+  const isKnownSender =
+    from.includes('ebay.com') ||
+    from.includes('ebay.co') ||
+    STORE_GMAILS.some(g => from.includes(g))
+
+  if (!isKnownSender) {
     return 'unrecognized'
   }
 
