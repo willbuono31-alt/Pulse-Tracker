@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { createHmac } from 'crypto'
 import { parseEmail } from '@/lib/parsers'
+import { parseSaleConfirmed } from '@/lib/parsers/sale-confirmed'
 
 export const runtime = 'nodejs'
 
@@ -158,7 +159,34 @@ export async function POST(req: NextRequest) {
     }
     await supabase.from('emails_raw').update({ parse_status: 'parsed' }).eq('id', data.id)
   }
-  // unrecognized emails stay as parse_status: 'pending'
+  // 'offer' type: eBay offer-accepted emails — try parsing as a sale
+  if (parsed.type === 'unrecognized') {
+    const s = parseSaleConfirmed(subject, body)
+    if (s) {
+      const { data: order } = await supabase.from('orders').insert({
+        email_id:      data.id,
+        store_id:      storeSlug,
+        ebay_order_id: s.ebayOrderId,
+        buyer_username: s.buyerUsername,
+        revenue_cents: s.revenueCents,
+        sold_at:       s.soldAt.toISOString(),
+        parse_confidence: 'low',
+      }).select('id').single()
+      if (order) {
+        await supabase.from('order_items').insert({
+          order_id:        order.id,
+          title:           s.itemTitle,
+          quantity:        s.quantity,
+          unit_price_cents: s.revenueCents,
+        })
+      }
+      await supabase.from('emails_raw').update({ parse_status: 'parsed' }).eq('id', data.id)
+      await sendTelegramNotification(
+        `🛒 *New Sale — ${storeSlug}*\n${s.itemTitle ?? 'Unknown item'}\n💰 $${(s.revenueCents / 100).toFixed(2)}`
+      )
+    }
+  }
+  // unrecognized emails with no parseable data stay as parse_status: 'pending'
 
   return NextResponse.json({ status: 'ok', id: data.id, parsed: parsed.type })
 }

@@ -21,8 +21,10 @@ export function parseSaleConfirmed(subject: string, body: string): ParsedSale | 
   const ebayOrderId = (urlOrderMatch?.[1] ?? textOrderMatch?.[1] ?? '').trim()
   if (!ebayOrderId) return null
 
-  // --- Sale price ---
-  const priceMatch = text.match(/Sold[:\s]+\$([\d,]+\.[\d]{2})/i)
+  // --- Sale price (regular sale OR accepted offer) ---
+  const priceMatch = text.match(
+    /(?:Sold|Sale price|Offer price|Best offer|Accepted offer|Amount)[:\s]+\$([\d,]+\.[\d]{2})/i
+  ) ?? text.match(/\$([\d,]+\.[\d]{2})\s*(?:sold|paid|accepted)/i)
   if (!priceMatch) return null
   const revenueCents = dollarsToCents(priceMatch[1])
   if (revenueCents <= 0) return null

@@ -8,7 +8,16 @@ export function detectEmailType(subject: string, fromAddress: string): EmailType
     return 'unrecognized'
   }
 
-  if (sub.includes('you made the sale') || sub.includes('your item has sold') || sub.includes('great news')) {
+  if (
+    sub.includes('you made the sale') ||
+    sub.includes('your item has sold') ||
+    sub.includes('great news') ||
+    sub.includes('offer accepted') ||
+    sub.includes('accepted your offer') ||
+    sub.includes('your offer has been accepted') ||
+    sub.includes('congratulations') ||
+    sub.includes('you sold')
+  ) {
     return 'sale'
   }
   if (sub.includes('payout') || sub.includes('funds available') || sub.includes('payment sent to your bank')) {
