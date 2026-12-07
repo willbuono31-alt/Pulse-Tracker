@@ -5,6 +5,7 @@ import { StoreSettingsCard } from './store-settings-card'
 import { FeeSettingsForm } from './fee-settings-form'
 import { TelegramSection } from './telegram-section'
 import { PasskeySection } from './passkey-section'
+import { ReprocessButton } from './reprocess-button'
 import { STORES, DEFAULT_SETTINGS } from '@/lib/constants'
 
 async function getSettingsData() {
@@ -94,6 +95,16 @@ export default async function SettingsPage() {
             Passkeys (Face ID)
           </h2>
           <PasskeySection passkeys={passkeys} />
+        </section>
+
+        <Separator />
+
+        {/* Reprocess */}
+        <section>
+          <h2 className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-3">
+            Tools
+          </h2>
+          <ReprocessButton />
         </section>
 
         <Separator />
