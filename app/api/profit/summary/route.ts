@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { connection } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 
 // JARVIS calls this endpoint to get eBay profit data for paycheck allocation.
 // Secured with a shared secret: set JARVIS_API_KEY in both apps' Vercel env vars.
 export async function GET(req: NextRequest) {
+  await connection()
   const key = req.headers.get('x-jarvis-key')
   if (!key || key !== process.env.JARVIS_API_KEY) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
