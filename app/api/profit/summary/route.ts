@@ -13,13 +13,11 @@ export async function GET(req: NextRequest) {
 
   const supabase = createClient()
   const now = new Date()
-  const yearStart = new Date(now.getFullYear(), 0, 1).toISOString()
 
   const { data: orders, error } = await supabase
     .from('orders')
     .select('revenue_cents, profit_cents, sold_at')
     .in('status', ['active', 'completed'])
-    .gte('sold_at', yearStart)
     .order('sold_at', { ascending: false })
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
