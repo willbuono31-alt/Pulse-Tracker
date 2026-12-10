@@ -92,12 +92,15 @@ export async function POST(req: NextRequest) {
   if (parsed.type === 'sale') {
     const s = parsed.data
     // Insert into orders table; order_items gets a separate row for the item title
+    const profitCents = Math.round(s.revenueCents * 0.20)
     const { data: order } = await supabase.from('orders').insert({
       email_id:      data.id,
       store_id:      storeSlug,
       ebay_order_id: s.ebayOrderId,
       buyer_username: s.buyerUsername,
       revenue_cents: s.revenueCents,
+      profit_cents:  profitCents,
+      profit_type:   'estimated',
       sold_at:       s.soldAt.toISOString(),
       parse_confidence: s.confidence,
     }).select('id').single()
@@ -172,6 +175,8 @@ export async function POST(req: NextRequest) {
         ebay_order_id: s.ebayOrderId,
         buyer_username: s.buyerUsername,
         revenue_cents: s.revenueCents,
+        profit_cents:  Math.round(s.revenueCents * 0.20),
+        profit_type:   'estimated',
         sold_at:       s.soldAt.toISOString(),
         parse_confidence: 'low',
       }).select('id').single()
