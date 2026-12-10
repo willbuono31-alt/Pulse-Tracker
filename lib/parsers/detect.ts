@@ -22,6 +22,9 @@ export function detectEmailType(subject: string, fromAddress: string): EmailType
   const isListingEmail =
     sub.includes('listing is live') ||
     sub.includes('listing is now live') ||
+    sub.includes('is now live') ||
+    sub.includes('is live') ||
+    sub.includes('view listing') ||
     sub.includes('your listing') ||
     sub.includes('item is listed') ||
     sub.includes('scheduled to end') ||
