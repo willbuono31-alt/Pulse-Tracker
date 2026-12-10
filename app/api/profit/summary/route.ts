@@ -13,14 +13,11 @@ export async function GET(req: NextRequest) {
 
   const supabase = createClient()
   const now = new Date()
-  const biweeklyAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000).toISOString()
-  const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString()
   const yearStart = new Date(now.getFullYear(), 0, 1).toISOString()
 
-  // Fetch all relevant orders in one query (last 365 days covers YTD + bi-weekly + monthly)
   const { data: orders, error } = await supabase
     .from('orders')
-    .select('profit_cents, profit_type, status, sold_at')
+    .select('revenue_cents, profit_cents, sold_at')
     .in('status', ['active', 'completed'])
     .gte('sold_at', yearStart)
     .order('sold_at', { ascending: false })
@@ -29,26 +26,39 @@ export async function GET(req: NextRequest) {
 
   const rows = orders ?? []
 
-  const sum = (filtered: typeof rows) =>
-    filtered.reduce((s, o) => s + (o.profit_cents ?? 0), 0)
+  // Group by calendar month (YYYY-MM key)
+  const byMonth: Record<string, { revenue: number; profit: number; orders: number }> = {}
+  for (const o of rows) {
+    const key = o.sold_at.slice(0, 7) // "YYYY-MM"
+    if (!byMonth[key]) byMonth[key] = { revenue: 0, profit: 0, orders: 0 }
+    byMonth[key].revenue += o.revenue_cents ?? 0
+    byMonth[key].profit  += o.profit_cents  ?? 0
+    byMonth[key].orders  += 1
+  }
 
-  const biweekly = sum(rows.filter(o => o.sold_at >= biweeklyAgo))
-  const monthly  = sum(rows.filter(o => o.sold_at >= monthAgo))
-  const ytd      = sum(rows)
-  const pending  = sum(rows.filter(o => o.status === 'active'))
-  const orderCount14d = rows.filter(o => o.sold_at >= biweeklyAgo).length
+  const months = Object.entries(byMonth)
+    .sort(([a], [b]) => b.localeCompare(a)) // newest first
+    .map(([key, v]) => {
+      const [year, month] = key.split('-')
+      const label = new Date(parseInt(year), parseInt(month) - 1, 1)
+        .toLocaleString('en-US', { month: 'long', year: 'numeric' })
+      return {
+        key,
+        label,
+        revenue: (v.revenue / 100).toFixed(2),
+        profit:  (v.profit  / 100).toFixed(2),
+        order_count: v.orders,
+      }
+    })
+
+  const ytdRevenue = rows.reduce((s, o) => s + (o.revenue_cents ?? 0), 0)
+  const ytdProfit  = rows.reduce((s, o) => s + (o.profit_cents  ?? 0), 0)
 
   return NextResponse.json({
     as_of: now.toISOString(),
-    bi_weekly_profit_cents: biweekly,
-    monthly_profit_cents: monthly,
-    ytd_profit_cents: ytd,
-    pending_profit_cents: pending,
-    order_count_last_14d: orderCount14d,
-    // Convenience: dollars rounded to 2dp
-    bi_weekly_profit: (biweekly / 100).toFixed(2),
-    monthly_profit:   (monthly  / 100).toFixed(2),
-    ytd_profit:       (ytd      / 100).toFixed(2),
-    pending_profit:   (pending  / 100).toFixed(2),
+    ytd_revenue: (ytdRevenue / 100).toFixed(2),
+    ytd_profit:  (ytdProfit  / 100).toFixed(2),
+    ytd_orders:  rows.length,
+    months,
   })
 }
