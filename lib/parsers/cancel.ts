@@ -4,10 +4,11 @@ import { htmlToText, parseEbayDate } from './utils'
 export function parseCancel(subject: string, body: string): ParsedCancel | null {
   const text = htmlToText(body)
 
-  // Order ID
+  // Order ID — old format XX-XXXXX-XXXXX or newer long numeric
   const orderMatch =
     body.match(/orderid=([0-9]{2}-[0-9]{5}-[0-9]{5})/i) ??
-    text.match(/[Oo]rder[:\s#]*([0-9]{2}-[0-9]{5}-[0-9]{5})/)
+    text.match(/[Oo]rder(?:\s+number)?[:\s#]*([0-9]{2}-[0-9]{5}-[0-9]{5})/) ??
+    text.match(/[Oo]rder(?:\s+number)?[:\s#]*([0-9]{12,20})/)
   const ebayOrderId = orderMatch?.[1] ?? null
 
   // Who initiated it

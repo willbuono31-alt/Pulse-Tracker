@@ -20,7 +20,8 @@ export function parseSaleConfirmed(subject: string, body: string): ParsedSale | 
   // Newer eBay order ID format (long numeric, e.g. 12345678901234)
   const longOrderMatch = text.match(/Order(?:\s+number)?[:\s#]+([0-9]{12,20})/i)
   const ebayOrderId = (urlOrderMatch?.[1] ?? textOrderMatch?.[1] ?? longOrderMatch?.[1] ?? '').trim()
-  // Order ID is optional — don't bail if missing, just proceed with empty string
+  // Require an order ID — listing-live emails have a price but no order ID, so this blocks them
+  if (!ebayOrderId) return null
 
   // --- Sale price (regular sale OR accepted offer) ---
   const priceMatch =
