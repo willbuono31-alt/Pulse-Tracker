@@ -8,6 +8,7 @@ const PUBLIC_PREFIXES = [
   '/api/ingest',
   '/api/v1/',
   '/api/debug',
+  '/api/profit/',   // JARVIS integration — secured by x-jarvis-key header, not session
   '/_next/',
   '/favicon.ico',
   '/manifest.json',
