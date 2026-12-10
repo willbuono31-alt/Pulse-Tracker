@@ -137,8 +137,9 @@ export async function POST(req: NextRequest) {
   }
   if (parsed.type === 'cancel_request' || parsed.type === 'cancelled') {
     const c = parsed.data
-    // Find the matching order if we have an order ID
     let orderId: string | null = null
+
+    // Try exact order ID match first
     if (c.ebayOrderId) {
       const { data: order } = await supabase
         .from('orders')
@@ -148,17 +149,34 @@ export async function POST(req: NextRequest) {
       orderId = order?.id ?? null
     }
 
-    // Update order status
+    // Fallback: most recent non-cancelled order for this store (last 30 days)
+    if (!orderId) {
+      const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString()
+      const { data: recent } = await supabase
+        .from('orders')
+        .select('id')
+        .eq('store_id', storeSlug)
+        .neq('status', 'cancelled')
+        .gte('sold_at', since)
+        .order('sold_at', { ascending: false })
+        .limit(1)
+        .single()
+      orderId = recent?.id ?? null
+      if (orderId) console.log(`[ingest] cancel matched by fallback (most recent) orderId=${orderId}`)
+    }
+
     if (orderId) {
       const newStatus = parsed.type === 'cancelled' ? 'cancelled' : 'at_risk'
       await supabase.from('orders').update({ status: newStatus }).eq('id', orderId)
       await supabase.from('order_events').insert({
-        order_id:     orderId,
-        event_type:   parsed.type,
-        email_id:     data.id,
-        occurred_at:  c.occurredAt.toISOString(),
-        request_id:   null,
+        order_id:    orderId,
+        event_type:  parsed.type,
+        email_id:    data.id,
+        occurred_at: c.occurredAt.toISOString(),
+        request_id:  null,
       })
+    } else {
+      console.log(`[ingest] cancel: no matching order found for store=${storeSlug} ebayOrderId=${c.ebayOrderId}`)
     }
     await supabase.from('emails_raw').update({ parse_status: 'parsed' }).eq('id', data.id)
   }
